@@ -1,10 +1,5 @@
 
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-} from '@nestjs/common';
-
+import {Injectable,NotFoundException,BadRequestException} from '@nestjs/common';
 import { equipments, Equipment } from './equipments.data.js';
 import { CreateEquipmentDto } from './dto/create-equipment.dto.js';
 import { UpdateEquipmentDto } from './dto/update-equipment.dto.js';
@@ -20,7 +15,7 @@ export class EquipmentsService {
 
   validate(data: any) {
 
-    // ตรวจสอบชื่อ
+  
     if (data.name !== undefined) {
       if (
         typeof data.name !== 'string' ||
@@ -31,21 +26,21 @@ export class EquipmentsService {
       }
     }
 
-    // ตรวจสอบประเภท
+  
     if (data.type !== undefined) {
       if (!['camera', 'laptop', 'sensor', 'projector'].includes(data.type)) {
         throw new BadRequestException('Invalid type');
       }
     }
 
-    // ตรวจสอบสถานะ
+  
     if (data.status !== undefined) {
       if (!['available', 'borrowed', 'repair'].includes(data.status)) {
         throw new BadRequestException('Invalid status');
       }
     }
 
-    // ตรวจสอบราคา
+  
     if (data.pricePerDay !== undefined) {
       if (
         !Number.isInteger(data.pricePerDay) ||
@@ -56,7 +51,7 @@ export class EquipmentsService {
       }
     }
 
-    // ตรวจสอบปี
+  
     if (data.year !== undefined) {
       if (
         !Number.isInteger(data.year) ||
@@ -89,17 +84,15 @@ export class EquipmentsService {
     return equipment;
   }
 
-  // ค้นหาจากชื่อ
+
   search(q: string) {
     return this.equipments.filter((item) =>
       item.name.toLowerCase().includes(q.toLowerCase()),
     );
   }
 
-  // เพิ่มอุปกรณ์โดยสร้าง ID อัตโนมัติ
-  create(data: CreateEquipmentDto) {
 
-    // ตรวจสอบว่ากรอกข้อมูลครบ
+  create(data: CreateEquipmentDto) {
     if (
       data.name === undefined ||
       data.type === undefined ||
