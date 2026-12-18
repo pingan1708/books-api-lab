@@ -9,12 +9,20 @@ import {
   Param,
   Query,
   ParseIntPipe,
-  BadRequestException,
 } from '@nestjs/common';
 
 import { MenusService } from './menus.service.js';
-import { CreateMenuDto } from './dto/create-menus.dto.js';
-import { UpdateMenuDto } from './dto/update-menus.dto.js';
+
+import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe.js';
+
+import {
+  CreateMenuSchema,
+  UpdateMenuSchema,
+  QueryMenusSchema,
+  type CreateMenuDto,
+  type UpdateMenuDto,
+  type QueryMenusDto,
+} from './shemas/menus.shema.js';
 
 @Controller('v1/menus')
 export class MenusController {
@@ -26,51 +34,32 @@ export class MenusController {
   // GET /v1/menus
   @Get()
   findAll(
-    @Query('shop') shop?: string,
-    @Query('maxPrice') maxPrice?: string,
+    @Query(new ZodValidationPipe(QueryMenusSchema))
+    query: QueryMenusDto,
   ) {
-
-    let price: number | undefined;
-
-    // ตรวจสอบ maxPrice
-    if (maxPrice !== undefined) {
-
-      if (maxPrice.trim() === '') {
-        throw new BadRequestException('Invalid maxPrice');
-      }
-
-      price = Number(maxPrice);
-
-      if (!Number.isInteger(price) || price < 0) {
-        throw new BadRequestException('Invalid maxPrice');
-      }
-    }
-
-    return this.menusService.findAll(shop, price);
+    return this.menusService.findAll(query);
   }
 
   // GET /v1/menus/search?q=ข้าวผัด
   @Get('search')
   search(@Query('q') q: string) {
-
-    if (!q || q.trim() === '') {
-      throw new BadRequestException('Query q is required');
-    }
-
-    return this.menusService.search(q.trim());
+    return this.menusService.search(q);
   }
 
   // GET /v1/menus/1
   @Get(':id')
-  findOne(@Param('id', ParseIntPipe) id: number) {
-
+  findOne(
+    @Param('id', ParseIntPipe) id: number,
+  ) {
     return this.menusService.findOne(id);
   }
 
   // POST /v1/menus
   @Post()
-  create(@Body() data: CreateMenuDto) {
-
+  create(
+    @Body(new ZodValidationPipe(CreateMenuSchema))
+    data: CreateMenuDto,
+  ) {
     return this.menusService.create(data);
   }
 
@@ -78,16 +67,17 @@ export class MenusController {
   @Patch(':id')
   update(
     @Param('id', ParseIntPipe) id: number,
-    @Body() data: UpdateMenuDto,
+    @Body(new ZodValidationPipe(UpdateMenuSchema))
+    data: UpdateMenuDto,
   ) {
-
     return this.menusService.update(id, data);
   }
 
   // DELETE /v1/menus/1
   @Delete(':id')
-  remove(@Param('id', ParseIntPipe) id: number) {
-
+  remove(
+    @Param('id', ParseIntPipe) id: number,
+  ) {
     return this.menusService.remove(id);
   }
 }

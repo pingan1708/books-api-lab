@@ -1,44 +1,48 @@
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Delete,
+  Param,
+  Query,
+  Body,
+  ParseIntPipe,
+  HttpCode,
+} from '@nestjs/common';
 
-import {Controller,Get,Post,Patch,Delete,Body,Param,Query,ParseIntPipe,BadRequestException,} from '@nestjs/common';
 import { EquipmentsService } from './equipments.service.js';
-import { CreateEquipmentDto } from './dto/create-equipment.dto.js';
-import { UpdateEquipmentDto } from './dto/update-equipment.dto.js';
+import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe.js';
 
-@Controller('v1/equipments')
+import {
+  CreateEquipmentSchema,
+  UpdateEquipmentSchema,
+  QueryEquipmentsSchema,
+  SearchEquipmentsSchema,
+  type CreateEquipmentDto,
+  type UpdateEquipmentDto,
+  type QueryEquipmentsDto,
+  type SearchEquipmentsDto,
+} from './shemas/equipments.schema.js';
+
+@Controller({ path: 'v1/equipments', version: '1' })
 export class EquipmentsController {
-
-  constructor(
-    private readonly equipmentsService: EquipmentsService,
-  ) {}
-
+  constructor(private readonly equipmentsService: EquipmentsService) {}
+// เป็นการรับข้อมูลจาก Query และใช้ ZodValidationPipe ตรวจสอบเงื่อนไขจาก QueryEquipmentsSchema
   @Get()
   findAll(
-    @Query('type') type?: string,
-    @Query('status') status?: string,
+    @Query(new ZodValidationPipe(QueryEquipmentsSchema))
+    query: QueryEquipmentsDto,
   ) {
-
-    const types = ['camera', 'laptop', 'sensor', 'projector'];
-    const statuses = ['available', 'borrowed', 'repair'];
-
-    if (type !== undefined && !types.includes(type)) {
-      throw new BadRequestException('Invalid type');
-    }
-
-    if (status !== undefined && !statuses.includes(status)) {
-      throw new BadRequestException('Invalid status');
-    }
-
-    return this.equipmentsService.findAll(type, status);
+    return this.equipmentsService.findAll(query.type, query.status);
   }
 
   @Get('search')
-  search(@Query('q') q: string) {
-
-    if (!q || q.trim() === '') {
-      throw new BadRequestException('Query q is required');
-    }
-
-    return this.equipmentsService.search(q.trim());
+  search(
+    @Query(new ZodValidationPipe(SearchEquipmentsSchema))
+    query: SearchEquipmentsDto,
+  ) {
+    return { data: this.equipmentsService.search(query.q) };
   }
 
   @Get(':id')
@@ -47,20 +51,25 @@ export class EquipmentsController {
   }
 
   @Post()
-  create(@Body() data: CreateEquipmentDto) {
-    return this.equipmentsService.create(data);
+  create(
+    @Body(new ZodValidationPipe(CreateEquipmentSchema))
+    dto: CreateEquipmentDto,
+  ) {
+    return this.equipmentsService.create(dto);
   }
 
   @Patch(':id')
   update(
     @Param('id', ParseIntPipe) id: number,
-    @Body() data: UpdateEquipmentDto,
+    @Body(new ZodValidationPipe(UpdateEquipmentSchema))
+    dto: UpdateEquipmentDto,
   ) {
-    return this.equipmentsService.update(id, data);
+    return this.equipmentsService.update(id, dto);
   }
 
   @Delete(':id')
-  remove(@Param('id', ParseIntPipe) id: number) {
-    return this.equipmentsService.remove(id);
-  }
+@HttpCode(200)
+remove(@Param('id', ParseIntPipe) id: number) {
+  return this.equipmentsService.remove(id);
+}
 }

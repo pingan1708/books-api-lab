@@ -13,8 +13,17 @@ import {
 } from '@nestjs/common';
 
 import { BookingsService } from './bookings.service.js';
-import { CreateBookingDto } from './dto/create-booking.dto.js';
-import { UpdateBookingDto } from './dto/update-booking.dto.js';
+
+import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe.js';
+
+import {
+  CreateBookingSchema,
+  UpdateBookingSchema,
+  QueryBookingsSchema,
+  type CreateBookingDto,
+  type UpdateBookingDto,
+  type QueryBookingsDto,
+} from './shemas/booking.shema.js';
 
 @Controller('v1/bookings')
 export class BookingsController {
@@ -26,23 +35,10 @@ export class BookingsController {
   // GET /v1/bookings
   @Get()
   findAll(
-    @Query('room') room?: string,
-    @Query('date') date?: string,
+    @Query(new ZodValidationPipe(QueryBookingsSchema))
+    query: QueryBookingsDto,
   ) {
-
-    // ตรวจสอบ room
-    const rooms = ['R301', 'R302', 'R401', 'R402'];
-
-    if (room !== undefined && !rooms.includes(room)) {
-      throw new BadRequestException('Invalid room');
-    }
-
-    // ตรวจสอบ date
-    if (date !== undefined) {
-      this.bookingsService.validate({ date });
-    }
-
-    return this.bookingsService.findAll(room, date);
+    return this.bookingsService.findAll(query as unknown as string);
   }
 
   // GET /v1/bookings/search?q=Somchai
@@ -58,15 +54,18 @@ export class BookingsController {
 
   // GET /v1/bookings/1
   @Get(':id')
-  findOne(@Param('id', ParseIntPipe) id: number) {
-
+  findOne(
+    @Param('id', ParseIntPipe) id: number,
+  ) {
     return this.bookingsService.findOne(id);
   }
 
   // POST /v1/bookings
   @Post()
-  create(@Body() data: CreateBookingDto) {
-
+  create(
+    @Body(new ZodValidationPipe(CreateBookingSchema))
+    data: CreateBookingDto,
+  ) {
     return this.bookingsService.create(data);
   }
 
@@ -74,16 +73,17 @@ export class BookingsController {
   @Patch(':id')
   update(
     @Param('id', ParseIntPipe) id: number,
-    @Body() data: UpdateBookingDto,
+    @Body(new ZodValidationPipe(UpdateBookingSchema))
+    data: UpdateBookingDto,
   ) {
-
     return this.bookingsService.update(id, data);
   }
 
   // DELETE /v1/bookings/1
   @Delete(':id')
-  remove(@Param('id', ParseIntPipe) id: number) {
-
+  remove(
+    @Param('id', ParseIntPipe) id: number,
+  ) {
     return this.bookingsService.remove(id);
   }
 }

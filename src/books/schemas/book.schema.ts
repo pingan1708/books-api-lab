@@ -14,7 +14,7 @@ export const CreateBookSchema = z.object({
   category: BookCategorySchema,
   price: z.number().int('ราคาต้องเป็นจำนวนเต็ม')
     .min(0, 'ราคาต้องไม่ติดลบ').max(10000),
-  year: z.number().int().min(2500).max(2600),
+  year: z.number().int().min(2550).max(2569),
 });
 export const UpdateBookSchema = CreateBookSchema
   .partial()

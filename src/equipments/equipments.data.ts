@@ -1,8 +1,8 @@
-export class Equipment {
+export interface Equipment {
   id: number;
   name: string;
-  type: string;
-  status: string;
+  type: 'camera' | 'laptop' | 'sensor' | 'projector';
+  status: 'available' | 'borrowed' | 'repair';
   pricePerDay: number;
   year: number;
 }
@@ -26,17 +26,17 @@ export const equipments: Equipment[] = [
   },
   {
     id: 3,
-    name: 'Temperature Sensor',
+    name: 'Arduino Sensor',
     type: 'sensor',
-    status: 'available',
-    pricePerDay: 100,
-    year: 2566,
+    status: 'repair',
+    pricePerDay: 0,
+    year: 2560,
   },
   {
     id: 4,
-    name: 'Epson Projector',
+    name: 'Projector Epson',
     type: 'projector',
-    status: 'repair',
+    status: 'available',
     pricePerDay: 400,
     year: 2563,
   },

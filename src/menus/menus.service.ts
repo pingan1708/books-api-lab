@@ -6,83 +6,49 @@ import {
 } from '@nestjs/common';
 
 import { menus, Menu } from './menus.data.js';
-import { CreateMenuDto } from './dto/create-menus.dto.js';
-import { UpdateMenuDto } from './dto/update-menus.dto.js';
+
+import {
+  CreateMenuDto,
+  UpdateMenuDto,
+  QueryMenusDto,
+} from './shemas/menus.shema.js';
 
 @Injectable()
 export class MenusService {
 
-  private menus: Menu[] = menus;
+  private menus: Menu[] = [...menus];
 
-  // ตรวจสอบข้อมูล
-  validate(data: any) {
+  // แสดงรายการอาหาร กรองข้อมูล และแบ่งหน้า
+  findAll(query: QueryMenusDto) {
 
-    // ตรวจสอบชื่ออาหาร
-    if (data.name !== undefined) {
-      if (
-        typeof data.name !== 'string' ||
-        data.name.length < 1 ||
-        data.name.length > 120
-      ) {
-        throw new BadRequestException('Invalid name');
-      }
-    }
+    const { category, maxPrice, page, limit } = query;
 
-    // ตรวจสอบชื่อร้าน
-    if (data.shop !== undefined) {
-      if (
-        typeof data.shop !== 'string' ||
-        data.shop.length < 1 ||
-        data.shop.length > 60
-      ) {
-        throw new BadRequestException('Invalid shop');
-      }
-    }
-
-    // ตรวจสอบประเภทอาหาร
-    if (data.category !== undefined) {
-      if (
-        !['rice', 'noodle', 'drink', 'dessert'].includes(data.category)
-      ) {
-        throw new BadRequestException('Invalid category');
-      }
-    }
-
-    // ตรวจสอบราคา
-    if (data.price !== undefined) {
-      if (
-        !Number.isInteger(data.price) ||
-        data.price < 10 ||
-        data.price > 500
-      ) {
-        throw new BadRequestException('Invalid price');
-      }
-    }
-
-    // ตรวจสอบระดับความเผ็ด
-    if (data.spicyLevel !== undefined) {
-      if (
-        !Number.isInteger(data.spicyLevel) ||
-        data.spicyLevel < 0 ||
-        data.spicyLevel > 5
-      ) {
-        throw new BadRequestException('Invalid spicyLevel');
-      }
-    }
-  }
-
-  // แสดงรายการอาหารและกรองข้อมูล
-  findAll(shop?: string, maxPrice?: number) {
-    return this.menus.filter((item) => {
+    // กรองข้อมูล
+    const filtered = this.menus.filter((item) => {
       return (
-        (shop === undefined || item.shop === shop) &&
+        (category === undefined || item.category === category) &&
         (maxPrice === undefined || item.price <= maxPrice)
       );
     });
+
+    // คำนวณตำแหน่งข้อมูล
+    const start = (page - 1) * limit;
+
+    // แบ่งหน้าข้อมูล
+    const result = filtered.slice(start, start + limit);
+
+    return {
+      data: result,
+      total: filtered.length,
+      page,
+      limit,
+      totalPages: Math.ceil(filtered.length / limit),
+    };
   }
 
   // ค้นหารายการอาหารตาม ID
   findOne(id: number) {
+
     const menu = this.menus.find((item) => item.id === id);
 
     if (!menu) {
@@ -93,9 +59,13 @@ export class MenusService {
   }
 
   // ค้นหาจากชื่ออาหารและชื่อร้าน
-  // ไม่สนใจตัวพิมพ์เล็กใหญ่
   search(q: string) {
-    const keyword = q.toLowerCase();
+
+    if (!q || q.trim() === '') {
+      throw new BadRequestException('Query q is required');
+    }
+
+    const keyword = q.trim().toLowerCase();
 
     return this.menus.filter((item) =>
       item.name.toLowerCase().includes(keyword) ||
@@ -105,33 +75,10 @@ export class MenusService {
 
   // เพิ่มรายการอาหาร
   create(data: CreateMenuDto) {
-
-    // ตรวจสอบว่ากรอกข้อมูลครบ
-    if (
-      data.id === undefined ||
-      data.name === undefined ||
-      data.shop === undefined ||
-      data.category === undefined ||
-      data.price === undefined ||
-      data.spicyLevel === undefined
-    ) {
-      throw new BadRequestException('All fields are required');
-    }
-
-    // ตรวจสอบข้อมูล
-    this.validate(data);
-
-    // ตรวจสอบ ID
-    if (!Number.isInteger(data.id) || data.id < 1) {
-      throw new BadRequestException('Invalid id');
-    }
-
-    // ตรวจสอบ ID ซ้ำ
-    if (this.menus.some((item) => item.id === data.id)) {
-      throw new BadRequestException('ID already exists');
-    }
-
-    const newMenu: Menu = { ...data };
+    const newMenu: Menu = {
+      ...data,
+      id: this.menus.reduce((maxId, item) => Math.max(maxId, item.id), 0) + 1,
+    };
 
     this.menus.push(newMenu);
 
@@ -144,12 +91,21 @@ export class MenusService {
     const menu = this.findOne(id);
 
     // ไม่อนุญาตให้แก้ไข ID
-    if (data.id !== undefined) {
+    if ('id' in data) {
       throw new BadRequestException('Cannot change id');
     }
 
-    // ตรวจสอบข้อมูล
-    this.validate(data);
+    // รวมข้อมูลเดิมกับข้อมูลใหม่เพื่อตรวจสอบเงื่อนไขข้ามฟิลด์
+    const updated = { ...menu, ...data };
+
+    if (
+      (updated.category === 'drink' || updated.category === 'dessert') &&
+      updated.spicyLevel !== 0
+    ) {
+      throw new BadRequestException(
+        'Drink and dessert must have spicyLevel 0',
+      );
+    }
 
     Object.assign(menu, data);
 

@@ -22,7 +22,7 @@ import {
   type QueryBooksDto,
   type SearchBooksDto,
 } from './schemas/book.schema.js';
-@Controller({ path: 'books', version: '1' })
+@Controller({ path: 'v1/books', version: '1' })
 export class BooksController {
   constructor(private readonly booksService: BooksService) {}
   @Get()

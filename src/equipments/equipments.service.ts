@@ -1,149 +1,76 @@
-
-import {Injectable,NotFoundException,BadRequestException} from '@nestjs/common';
-import { equipments, Equipment } from './equipments.data.js';
-import { CreateEquipmentDto } from './dto/create-equipment.dto.js';
-import { UpdateEquipmentDto } from './dto/update-equipment.dto.js';
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { Equipment, equipments } from './equipments.data.js';
 
 @Injectable()
 export class EquipmentsService {
+  private items: Equipment[] = [...equipments];
 
-  private equipments: Equipment[] = equipments;
+  private nextId = Math.max(0, ...this.items.map((item) => item.id)) + 1;
 
-  // กำหนด ID ถัดไปอัตโนมัติ
-  private nextId: number =
-    Math.max(0, ...this.equipments.map((item) => item.id)) + 1;
 
-  validate(data: any) {
-
-  
-    if (data.name !== undefined) {
-      if (
-        typeof data.name !== 'string' ||
-        data.name.length < 1 ||
-        data.name.length > 120
-      ) {
-        throw new BadRequestException('Invalid name');
-      }
-    }
-
-  
-    if (data.type !== undefined) {
-      if (!['camera', 'laptop', 'sensor', 'projector'].includes(data.type)) {
-        throw new BadRequestException('Invalid type');
-      }
-    }
-
-  
-    if (data.status !== undefined) {
-      if (!['available', 'borrowed', 'repair'].includes(data.status)) {
-        throw new BadRequestException('Invalid status');
-      }
-    }
-
-  
-    if (data.pricePerDay !== undefined) {
-      if (
-        !Number.isInteger(data.pricePerDay) ||
-        data.pricePerDay < 0 ||
-        data.pricePerDay > 5000
-      ) {
-        throw new BadRequestException('Invalid pricePerDay');
-      }
-    }
-
-  
-    if (data.year !== undefined) {
-      if (
-        !Number.isInteger(data.year) ||
-        data.year < 2550 ||
-        data.year > 2569
-      ) {
-        throw new BadRequestException('Invalid year');
-      }
-    }
-  }
-
-  // แสดงข้อมูลทั้งหมดและกรองข้อมูล
-  findAll(type?: string, status?: string) {
-    return this.equipments.filter((item) => {
-      return (
+  findAll(type: string | undefined, status: string | undefined) {
+    const filtered = this.items.filter(
+      (item) =>
         (!type || item.type === type) &&
-        (!status || item.status === status)
-      );
-    });
+        (!status || item.status === status),
+    );
+
+    return filtered;
   }
 
-  // ค้นหาตาม ID
-  findOne(id: number) {
-    const equipment = this.equipments.find((item) => item.id === id);
+  // ค้นหาอุปกรณ์จากชื่อ โดยไม่สนตัวพิมพ์เล็กหรือใหญ่
+  search(keyword: string) {
+    const k = keyword.toLowerCase();
+
+    return this.items.filter((item) =>
+      item.name.toLowerCase().includes(k),
+    );
+  }
+
+  // ค้นหาอุปกรณ์จาก ID
+  findOne(id: number): Equipment {
+    const equipment = this.items.find((item) => item.id === id);
 
     if (!equipment) {
-      throw new NotFoundException('Equipment not found');
+      throw new NotFoundException(`ไม่พบอุปกรณ์รหัส ${id}`);
     }
 
     return equipment;
   }
 
-
-  search(q: string) {
-    return this.equipments.filter((item) =>
-      item.name.toLowerCase().includes(q.toLowerCase()),
-    );
-  }
-
-
-  create(data: CreateEquipmentDto) {
-    if (
-      data.name === undefined ||
-      data.type === undefined ||
-      data.status === undefined ||
-      data.pricePerDay === undefined ||
-      data.year === undefined
-    ) {
-      throw new BadRequestException('All fields are required');
-    }
-
-    // ตรวจสอบข้อมูล
-    this.validate(data);
-
-    // สร้าง ID อัตโนมัติ
-    const newEquipment: Equipment = {
+  // เพิ่มอุปกรณ์ใหม่
+  create(input: Omit<Equipment, 'id'>): Equipment {
+    const equipment: Equipment = {
       id: this.nextId++,
-      ...data,
+      ...input,
     };
 
-    this.equipments.push(newEquipment);
-
-    return newEquipment;
-  }
-
-  // แก้ไขอุปกรณ์
-  update(id: number, data: UpdateEquipmentDto) {
-    const equipment = this.findOne(id);
-
-    // ไม่อนุญาตให้เปลี่ยน ID
-    if (data.id !== undefined) {
-      throw new BadRequestException('Cannot change id');
-    }
-
-    this.validate(data);
-
-    Object.assign(equipment, data);
+    this.items.push(equipment);
 
     return equipment;
   }
 
-  // ลบอุปกรณ์
-  remove(id: number) {
+  // แก้ไขข้อมูลอุปกรณ์
+  update(
+    id: number,
+    changes: Partial<Omit<Equipment, 'id'>>,
+  ): Equipment {
     const equipment = this.findOne(id);
 
-    this.equipments = this.equipments.filter(
-      (item) => item.id !== id,
-    );
+    Object.assign(equipment, changes);
 
-    return {
-      message: 'Deleted successfully',
-      equipment,
-    };
+    return equipment;
   }
+
+  /// ลบอุปกรณ์
+remove(id: number) {
+  const equipment = this.findOne(id);
+
+  this.items.splice(this.items.indexOf(equipment), 1);
+
+  return {
+    message: 'Deleted successfully',
+    equipment,
+  };
+}
 }
