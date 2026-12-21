@@ -1,5 +1,4 @@
 
-// @ts-expect-error Zod is provided by the project's runtime dependencies.
 import { z } from 'zod';
 
 export const BookSchema = z.object({

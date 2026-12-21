@@ -13,7 +13,7 @@ import type {
   CreateBookDto,
   QueryBooksDto,
   UpdateBookDto,
-} from './schemas/book.schema.js';
+} from './schemas/book.shema.js';
 
 @Injectable()
 export class BooksService {
@@ -37,7 +37,7 @@ export class BooksService {
       });
 
       return {
-        data: data.map((book) => this.toResponse(book)),
+        data: data.map((book: Book) => this.toResponse(book)),
         meta: { page, limit, total, totalPages },
       };
     });
@@ -57,7 +57,7 @@ export class BooksService {
       ORDER BY id ASC
     `;
 
-    return rows.map((book) => this.toResponse(book));
+    return rows.map((book: Book) => this.toResponse(book));
   }
 
   // ค้นหาหนังสือจาก ID
@@ -123,13 +123,15 @@ export class BooksService {
       return error;
     }
 
+    const prismaError = error as Prisma.PrismaClientKnownRequestError;
+
     // ไม่พบข้อมูล
-    if (error.code === 'P2025' && id !== undefined) {
+    if (prismaError.code === 'P2025' && id !== undefined) {
       return new NotFoundException(`ไม่พบหนังสือรหัส ${id}`);
     }
 
     // ข้อมูลซ้ำ เช่น ISBN
-    if (error.code === 'P2002') {
+    if (prismaError.code === 'P2002') {
       return new ConflictException({
         statusCode: 409,
         message: 'ข้อมูลซ้ำกับรายการที่มีอยู่แล้ว',
@@ -143,12 +145,12 @@ export class BooksService {
     }
 
     // ข้อมูลยาวเกินขนาดฐานข้อมูล
-    if (error.code === 'P2000') {
-      const details = error.meta?.driverAdapterError as {
+    if (prismaError.code === 'P2000') {
+      const details = prismaError.meta?.driverAdapterError as {
         cause?: { column?: string };
       } | undefined;
 
-      const column = details?.cause?.column ?? error.meta?.column_name;
+      const column = details?.cause?.column ?? prismaError.meta?.column_name;
 
       return new BadRequestException({
         statusCode: 400,
