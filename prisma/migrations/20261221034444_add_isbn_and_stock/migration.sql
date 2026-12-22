@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE `books` MODIFY `stock` INTEGER NOT NULL DEFAULT 0;

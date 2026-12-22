@@ -1,8 +1,8 @@
 
 import { z } from 'zod';
 
-// Schema สำหรับเพิ่มเมนูอาหาร
-export const CreateMenuSchema = z.object({
+// Schema พื้นฐานสำหรับเมนูอาหาร
+const MenuBaseSchema = z.object({
   name: z.string()
     .trim()
     .min(1)
@@ -24,8 +24,10 @@ export const CreateMenuSchema = z.object({
     .int()
     .min(0)
     .max(5),
+});
 
-}).refine(
+// Schema สำหรับเพิ่มเมนูอาหาร
+export const CreateMenuSchema = MenuBaseSchema.refine(
   (data) => {
     if (data.category === 'drink' || data.category === 'dessert') {
       return data.spicyLevel === 0;
@@ -38,8 +40,22 @@ export const CreateMenuSchema = z.object({
   },
 );
 
-// Schema สำหรับแก้ไขเมนู
-export const UpdateMenuSchema = CreateMenuSchema.partial();
+// Schema สำหรับแก้ไขเมนูอาหาร
+export const UpdateMenuSchema = MenuBaseSchema.partial().refine(
+  (data) => {
+    if (
+      (data.category === 'drink' || data.category === 'dessert') &&
+      data.spicyLevel !== undefined
+    ) {
+      return data.spicyLevel === 0;
+    }
+    return true;
+  },
+  {
+    message: 'เครื่องดื่มและของหวานต้องมี spicyLevel เท่ากับ 0',
+    path: ['spicyLevel'],
+  },
+);
 
 // Schema สำหรับ ID
 export const MenuIdSchema = z.object({

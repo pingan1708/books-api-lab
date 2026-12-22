@@ -3,13 +3,9 @@ import { z } from 'zod';
 
 // ตรวจสอบวันที่ YYYY-MM-DD และวันที่มีอยู่จริง
 const DateSchema = z.string()
-  .regex(
-    /^\d{4}-\d{2}-\d{2}$/,
-    'Invalid date format',
-  )
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid date format')
   .refine((date) => {
     const [year, month, day] = date.split('-').map(Number);
-
     const checkDate = new Date(year, month - 1, day);
 
     return (
@@ -21,9 +17,8 @@ const DateSchema = z.string()
     message: 'Invalid calendar date',
   });
 
-// Schema สำหรับเพิ่มการจอง
-export const CreateBookingSchema = z.object({
-
+// Schema พื้นฐาน
+const BookingBaseSchema = z.object({
   id: z.number()
     .int()
     .min(1),
@@ -46,8 +41,10 @@ export const CreateBookingSchema = z.object({
     .int()
     .min(1)
     .max(4),
+});
 
-}).refine(
+// Schema สำหรับเพิ่มการจอง
+export const CreateBookingSchema = BookingBaseSchema.refine(
   (data) => data.startHour + data.hours <= 20,
   {
     message: 'Booking end time must not exceed 20:00',
@@ -56,13 +53,24 @@ export const CreateBookingSchema = z.object({
 );
 
 // Schema สำหรับแก้ไขการจอง
-export const UpdateBookingSchema = CreateBookingSchema
+export const UpdateBookingSchema = BookingBaseSchema
   .omit({ id: true })
-  .partial();
+  .partial()
+  .refine(
+    (data) => {
+      if (data.startHour !== undefined && data.hours !== undefined) {
+        return data.startHour + data.hours <= 20;
+      }
+      return true;
+    },
+    {
+      message: 'Booking end time must not exceed 20:00',
+      path: ['hours'],
+    },
+  );
 
 // Schema สำหรับ Query
 export const QueryBookingsSchema = z.object({
-
   room: z.enum(['R301', 'R302', 'R401', 'R402']).optional(),
 
   date: DateSchema.optional(),
@@ -76,7 +84,6 @@ export const QueryBookingsSchema = z.object({
     .int()
     .min(1)
     .default(10),
-
 });
 
 // สร้าง Type จาก Schema
