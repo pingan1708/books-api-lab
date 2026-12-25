@@ -18,7 +18,8 @@ try {
       }),
     ),
   );
-
+//หลายคำสั่งให้ทำงานเป็น Transaction
+//upsert ใช้รวมการเพิ่มข้อมูลและการแก้ไขข้อมูลไว้ด้วยกัน
   await prisma.$transaction(
     equipments.map((equipment) =>
       prisma.equipment.upsert({

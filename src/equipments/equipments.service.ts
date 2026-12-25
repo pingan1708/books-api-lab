@@ -6,7 +6,8 @@ import { PrismaService } from '../prisma/prisma.service.js';
 @Injectable()
 export class EquipmentsService {
   constructor(private readonly prisma: PrismaService) { }
-
+  
+  //สร้าง Getter สำหรับเรียกใช้งาน Model Equipment ของ Prisma
   private get equipment() {
     return (this.prisma as unknown as { equipment: any }).equipment;
   }
@@ -140,7 +141,9 @@ export class EquipmentsService {
       throw new BadRequestException('ไม่สามารถยืมได้ เนื่องจากอุปกรณ์มี stock เป็น 0');
     }
 
-    // ลด stock แบบ Atomic เพื่อป้องกันการยืมเกินจำนวน
+//     // ลด stock แบบ Atomic เพื่อป้องกันการยืมเกินจำนวน
+//     - stock: { gt: 0 } ตรวจสอบว่า stock มากกว่า 0
+// - decrement: 1 ลดจำนวน stock ลง 1
     const result = await this.equipment.updateMany({
       where: {
         id,
